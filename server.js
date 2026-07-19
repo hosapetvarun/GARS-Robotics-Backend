@@ -43,7 +43,7 @@ app.use(cors({
 }));
 
 // Explicitly handle OPTIONS preflight requests (optional, but good practice)
-app.options("*", cors());
+
 
 // ------------------------------------------------------------------
 // 3. PARSE JSON & URLENCODED
