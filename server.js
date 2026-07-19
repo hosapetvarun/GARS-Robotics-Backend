@@ -6,12 +6,6 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
-console.log("================================");
-console.log("EMAIL_USER:", process.env.EMAIL_USER);
-console.log("EMAIL_PASS exists:", !!process.env.EMAIL_PASS);
-console.log("CLIENT_EMAIL:", process.env.CLIENT_EMAIL);
-console.log("================================");
-
 const contactRoutes = require("./routes/contactRoutes");
 
 const app = express();
@@ -19,8 +13,16 @@ const app = express();
 // Security
 app.use(helmet());
 
-// Enable CORS
-app.use(cors());
+// Enable CORS (Allow GitHub Pages frontend)
+app.use(cors({
+    origin: [
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "https://hosapetvarun.github.io"
+    ],
+    methods: ["GET", "POST"],
+    credentials: true
+}));
 
 // Parse JSON
 app.use(express.json());
@@ -61,5 +63,5 @@ app.use((req, res) => {
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`🚀 Server running on port ${PORT}`);
 });
