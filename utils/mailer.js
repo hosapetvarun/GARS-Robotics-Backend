@@ -1,25 +1,24 @@
 const nodemailer = require("nodemailer");
 
 const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
+    host: "smtp-relay.brevo.com",
     port: 587,
-    secure: false, // Use STARTTLS
-    requireTLS: true,
+    secure: false,
     auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+        user: "b28126001@smtp-brevo.com",
+        pass: "7LB0Xv5j1tRNTZpQ"
     },
     tls: {
-        rejectUnauthorized: false,
-    },
+        rejectUnauthorized: false
+    }
 });
 
 // Verify SMTP connection when the server starts
-transporter.verify((error) => {
+transporter.verify((error, success) => {
     if (error) {
-        console.error("❌ Mail Error:", error);
+        console.error("❌ Brevo SMTP Error:", error);
     } else {
-        console.log("✅ Gmail SMTP Connected");
+        console.log("✅ Brevo SMTP Connected");
     }
 });
 
