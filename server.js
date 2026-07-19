@@ -10,102 +10,111 @@ const contactRoutes = require("./routes/contactRoutes");
 
 const app = express();
 
-// ------------------------------------------------------------------
-// 1. SECURITY HEADERS (Helmet) – but allow preflight to work
-// ------------------------------------------------------------------
-app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" } // optional, helps with some resources
-}));
+// ======================================================
+// Railway Fix
+// ======================================================
+app.set("trust proxy", 1);
 
-// ------------------------------------------------------------------
-// 2. CORS – MUST BE BEFORE any route or middleware that uses req.body
-// ------------------------------------------------------------------
+// ======================================================
+// Security Headers
+// ======================================================
+app.use(
+    helmet({
+        crossOriginResourcePolicy: {
+            policy: "cross-origin",
+        },
+    })
+);
+
+// ======================================================
+// CORS
+// ======================================================
 const allowedOrigins = [
-    "http://127.0.0.1:5500",
+    "https://hosapetvarun.github.io",
     "http://localhost:5500",
-    "https://hosapetvarun.github.io"
+    "http://127.0.0.1:5500",
 ];
 
-app.use(cors({
-    origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps or curl)
-        if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
-    methods: ["GET", "POST", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-    credentials: true,
-    optionsSuccessStatus: 200 // Some legacy browsers (IE11, various SmartTVs) choke on 204
-}));
+app.use(
+    cors({
+        origin(origin, callback) {
+            // Allow Postman, curl, server-to-server
+            if (!origin) return callback(null, true);
 
-// Explicitly handle OPTIONS preflight requests (optional, but good practice)
+            if (allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
 
+            return callback(new Error("Not allowed by CORS"));
+        },
+        methods: ["GET", "POST", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+        credentials: true,
+    })
+);
 
-// ------------------------------------------------------------------
-// 3. PARSE JSON & URLENCODED
-// ------------------------------------------------------------------
+// ======================================================
+// Body Parser
+// ======================================================
 app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
 
-// ------------------------------------------------------------------
-// 4. RATE LIMITER
-// ------------------------------------------------------------------
+// ======================================================
+// Rate Limiter
+// ======================================================
 const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    windowMs: 15 * 60 * 1000,
     max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
     message: {
         success: false,
-        message: "Too many requests. Please try again later."
+        message: "Too many requests. Please try again later.",
     },
-    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-    legacyHeaders: false,  // Disable the `X-RateLimit-*` headers
 });
 
 app.use(limiter);
 
-// ------------------------------------------------------------------
-// 5. HEALTH CHECK / HOME ROUTE
-// ------------------------------------------------------------------
+// ======================================================
+// Health Check
+// ======================================================
 app.get("/", (req, res) => {
-    res.status(200).json({
+    res.json({
         success: true,
-        message: "🚀 Gars Robotics Backend is running successfully!"
+        message: "🚀 GARS Robotics Backend is running successfully!",
     });
 });
 
-// ------------------------------------------------------------------
-// 6. CONTACT API ROUTES
-// ------------------------------------------------------------------
+// ======================================================
+// API Routes
+// ======================================================
 app.use("/api/contact", contactRoutes);
 
-// ------------------------------------------------------------------
-// 7. 404 HANDLER
-// ------------------------------------------------------------------
+// ======================================================
+// 404 Handler
+// ======================================================
 app.use((req, res) => {
     res.status(404).json({
         success: false,
-        message: "Route not found"
+        message: "Route not found",
     });
 });
 
-// ------------------------------------------------------------------
-// 8. GLOBAL ERROR HANDLER (optional but recommended)
-// ------------------------------------------------------------------
+// ======================================================
+// Error Handler
+// ======================================================
 app.use((err, req, res, next) => {
-    console.error("Server Error:", err.stack);
-    res.status(500).json({
+    console.error(err);
+
+    res.status(err.status || 500).json({
         success: false,
-        message: "Something went wrong on the server."
+        message: err.message || "Internal Server Error",
     });
 });
 
-// ------------------------------------------------------------------
-// 9. START SERVER
-// ------------------------------------------------------------------
+// ======================================================
+// Start Server
+// ======================================================
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
