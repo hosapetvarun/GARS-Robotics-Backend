@@ -30,6 +30,8 @@ app.use(
 // CORS
 // ======================================================
 const allowedOrigins = [
+    "https://garsrobotics.com",
+    "https://www.garsrobotics.com",
     "https://hosapetvarun.github.io",
     "http://localhost:5500",
     "http://127.0.0.1:5500",
@@ -37,13 +39,17 @@ const allowedOrigins = [
 
 app.use(
     cors({
-        origin(origin, callback) {
-            // Allow Postman, curl, server-to-server
-            if (!origin) return callback(null, true);
+        origin: function (origin, callback) {
+            // Allow requests with no Origin (Postman, curl, mobile apps)
+            if (!origin) {
+                return callback(null, true);
+            }
 
             if (allowedOrigins.includes(origin)) {
                 return callback(null, true);
             }
+
+            console.log("❌ Blocked Origin:", origin);
 
             return callback(new Error("Not allowed by CORS"));
         },
@@ -52,6 +58,9 @@ app.use(
         credentials: true,
     })
 );
+
+// Handle preflight requests
+app.options("*", cors());
 
 // ======================================================
 // Body Parser
